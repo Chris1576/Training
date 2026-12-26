@@ -227,6 +227,13 @@ tr:last-child td{border-bottom:0}
 .pl-btns{display:flex;gap:0;flex-shrink:0}
 .ib{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:var(--mut)}
 .ib:active{background:var(--s2)} .ib:disabled{opacity:.25}
+.plansel{flex-wrap:wrap;margin:-4px 0 14px}
+.pcard{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line2);border-radius:var(--rs);background:var(--s2)}
+.pcard.on{border-color:var(--accl)}
+.pc-h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:var(--ink)}
+.pc-f{display:flex;align-items:flex-end;gap:10px;margin-top:8px}
+.pc-f .fld{flex:1}
+.pc-f .btn{min-height:44px}
 .ib svg.i{width:17px;height:17px}
 .form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pl-edit{padding:4px 0 14px}
@@ -385,7 +392,10 @@ var META = {
   db_hammer_curl:{incr:1,step:1,label:"DB Hammer Curl"},
   tri_ext:{incr:1,step:1,label:"Tri Extension / French Press"},
   glute_bridge:{incr:2.5,step:2.5,label:"Glute Bridge"},
-  copenhagen:{incr:0,step:1,bw:true,label:"Copenhagen Plank",repLabel:"s"}
+  copenhagen:{incr:0,step:1,bw:true,label:"Copenhagen Plank",repLabel:"s"},
+  carry:{incr:2,step:1,label:"Carries",repLabel:"m"},
+  incline_db_row:{incr:2,step:1,label:"Incline DB Row"},
+  wod:{incr:0,step:1,bw:true,label:"WOD / Conditioning",repLabel:"Min"}
 };
 
 /* Übungsbibliothek zum Hinzufügen, nach Kategorien.
@@ -488,9 +498,9 @@ lib("Core", [
 ]);
 /* Kategorien der Übungen aus dem Standardplan */
 (function(){
-  var c={ Olympisch:"power_clean clean_prep", CrossFit:"oh_carry",
+  var c={ Olympisch:"power_clean clean_prep", CrossFit:"oh_carry carry wod",
     Beine:"lh_squat lh_rdl bss lunges waden back_squat split_squat step_up db_rdl bb_rdl glute_bridge",
-    Brust:"lh_bank kh_bank kh_schraeg bench dips", Rücken:"klimmzug_o klimmzug_u lh_rudern kh_rudern pullup landmine_row",
+    Brust:"lh_bank kh_bank kh_schraeg bench dips", Rücken:"klimmzug_o klimmzug_u lh_rudern kh_rudern pullup landmine_row incline_db_row",
     Schultern:"lh_ohp kh_seit db_zpress", Arme:"lh_curl kh_tri db_hammer_curl tri_ext", Core:"hanging_tuck copenhagen" };
   Object.keys(c).forEach(function(cat){ c[cat].split(" ").forEach(function(id){ if(META[id]) META[id].cat=cat; }); });
 })();
@@ -515,7 +525,30 @@ var DEFAULT_UNITS = [
   {id:"glute_bridge",name:"Glute Bridge",sets:3,min:6,max:8,rir:"1",pause:"1,5 Min"},
   {id:"copenhagen",name:"Copenhagen Plank",hint:"/side",sets:3,min:30,max:30,rir:"0–1",pause:"1,5 Min",repLabel:"s"}]}
 ];
-var DEFAULT_PLAN = { units:DEFAULT_UNITS, lib:{}, updatedAt:0 };
+var LU_UNITS = [
+ {id:"LU1",n:1,day:"Dienstag",prio:"Lower",accent:"a1",ex:[
+  {id:"front_squat",name:"Front Squat",sets:3,min:8,max:8,rir:"2",pause:"1,5 Min",warm:true},
+  {id:"step_up",name:"DB Step up",hint:"/side",sets:3,min:6,max:6,rir:"1–2",pause:"1,5 Min"},
+  {id:"bb_rdl",name:"BB RDL",sets:3,min:10,max:10,rir:"2",pause:"1,5 Min",warm:true},
+  {id:"carry",name:"Carries",hint:"WOD",sets:3,min:30,max:30,rir:"1",pause:"1,5 Min",repLabel:"m"},
+  {id:"copenhagen",name:"Copenhagen Plank",hint:"WOD · /side",sets:3,min:30,max:30,rir:"0–1",pause:"1,5 Min",repLabel:"s"}]},
+ {id:"LU2",n:2,day:"Donnerstag",prio:"Upper",accent:"a2",ex:[
+  {id:"bench",name:"Bench Press",sets:3,min:8,max:8,rir:"1–2",pause:"1,5 Min",warm:true},
+  {id:"db_zpress",name:"DB Zpress",sets:3,min:8,max:8,rir:"2",pause:"1,5 Min",warm:true},
+  {id:"klimmzug_u",name:"Chin up",sets:3,min:6,max:8,rir:"1–2",pause:"1,5 Min"},
+  {id:"incline_db_row",name:"Incline DB Row",sets:3,min:8,max:8,rir:"1–2",pause:"1,5 Min"},
+  {id:"db_hammer_curl",name:"DB Hammer Curl",sets:3,min:10,max:15,rir:"1–2",pause:"1,5 Min"},
+  {id:"tri_ext",name:"Tri Extension / French Press",sets:3,min:10,max:15,rir:"1–2",pause:"1,5 Min"}]},
+ {id:"LU3",n:3,day:"Samstag",prio:"Oly & WOD",accent:"a3",ex:[
+  {id:"clean_pull",name:"Clean Pull",sets:3,min:3,max:3,rir:"2",pause:"1,5 Min",warm:true},
+  {id:"power_clean",name:"Power Clean",sets:5,min:2,max:2,rir:"2",pause:"1,5 Min",warm:true},
+  {id:"wod",name:"WOD / Conditioning",hint:"Long WOD",sets:1,rir:"",pause:"",repLabel:"Min"}]}
+];
+/* from "" = ab dem ersten Trainingstag. Ein Plan gilt bis zum Vortag des nächsten. */
+var DEFAULT_PLANS = [
+  {id:"ppl", name:"Pull / Push / Leg", from:"", units:DEFAULT_UNITS},
+  {id:"lu3", name:"Lower / Upper / Oly", from:"2026-12-26", units:LU_UNITS}
+];
 
 var ICON = {
   training:"<svg class='i' viewBox='0 0 24 24'><path d='M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11'/></svg>",
@@ -717,12 +750,12 @@ function ghStatus(text){
   if(el) el.textContent=text;
 }
 function afterSyncRefresh(planBefore){
-  if(JSON.stringify(plan())!==planBefore) refreshDraft();
+  if(JSON.stringify(rawPlans())!==planBefore) refreshDraft();
   safeRender();
 }
 function syncUp(silent){
   ghStatus("Gleiche ab …");
-  var before=JSON.stringify(plan());
+  var before=JSON.stringify(rawPlans());
   return runSync(function(){
     return ghFetch()
       .then(function(remote){
@@ -764,6 +797,7 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function norm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,""); }
 function slug(s){ return norm(s).replace(/ß/g,"ss").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,24) || "uebung"; }
 function dateShort(d){ var p=String(d||"").split("-"); return p.length<3 ? "" : p[2]+"."+p[1]+"."; }
+function dateFull(d){ var p=String(d||"").split("-"); return p.length<3 ? "" : p[2]+"."+p[1]+"."+p[0]; }
 function dateObj(d){ return new Date(d+"T12:00:00"); }
 function ymd(dt){ return dt.getFullYear()+"-"+pad2(dt.getMonth()+1)+"-"+pad2(dt.getDate()); }
 function longDate(d){ return dateObj(d).toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}); }
@@ -804,32 +838,101 @@ function planValid(p){
   return !!(p && Array.isArray(p.units) && p.units.length &&
     p.units.every(function(u){ return u && u.id && Array.isArray(u.ex); }));
 }
-function plan(){ return planValid(S.data.plan) ? S.data.plan : DEFAULT_PLAN; }
-function units(){ return plan().units; }
-function editablePlan(){
-  if(!planValid(S.data.plan)) S.data.plan = clone(DEFAULT_PLAN);
-  if(!S.data.plan.lib) S.data.plan.lib = {};
-  return S.data.plan;
+function storedPlans(st){
+  return !!(st && Array.isArray(st.plans) && st.plans.length && st.plans.every(function(p){ return p && p.id && planValid(p); }));
 }
-function findUnit(id){ var u=units(); for(var i=0;i<u.length;i++) if(u[i].id===id) return u[i]; return null; }
+function planStoreValid(st){ return storedPlans(st) || planValid(st); }
+/* Ältere Stände kennen nur plan.units: daraus wird der erste Plan, die übrigen kommen aus DEFAULT_PLANS. */
+var _virtPlans={ src:null, list:null };
+function rawPlans(){
+  var st=S.data.plan;
+  if(storedPlans(st)) return st.plans;
+  if(_virtPlans.list && _virtPlans.src===st) return _virtPlans.list;
+  var list=DEFAULT_PLANS.map(function(p, i){
+    return i===0 && planValid(st) ? Object.assign({}, p, { units:st.units }) : p;
+  });
+  _virtPlans={ src:st, list:list };
+  return list;
+}
+function firstDataDate(){
+  var d=S.data.startDate||"";
+  (S.data.sessions||[]).forEach(function(s){ if(s.date && (!d || s.date<d)) d=s.date; });
+  return d;
+}
+function planFrom(p){ return (p && p.from) || firstDataDate(); }
+function plans(){
+  return rawPlans().slice().sort(function(a,b){ var x=planFrom(a), y=planFrom(b); return x<y?-1:x>y?1:0; });
+}
+function planFor(date){
+  var list=plans(), out=list[0];
+  list.forEach(function(p){ if(planFrom(p) && planFrom(p)<=date) out=p; });
+  return out;
+}
+function curPlan(){ return planFor(today()); }
+function planById(id){ var l=rawPlans(); for(var i=0;i<l.length;i++) if(l[i].id===id) return l[i]; return null; }
+function inPlan(p, unitId){ return !!(p && p.units.some(function(u){ return u.id===unitId; })); }
+function planOfUnit(unitId){ var l=rawPlans(); for(var i=0;i<l.length;i++) if(inPlan(l[i], unitId)) return l[i]; return null; }
+/* Plan des gerade offenen Trainingstags, sonst der heute gültige. */
+function ctxPlan(){
+  if(S.draft) return planOfUnit(S.draft.unitId) || planFor(S.draft.date);
+  return curPlan();
+}
+function viewPlan(){ return planById(S.planView) || curPlan(); }
+function units(){ return ctxPlan().units; }
+function allUnits(){ var out=[]; rawPlans().forEach(function(p){ out=out.concat(p.units); }); return out; }
+function planLib(){ return (S.data.plan && S.data.plan.lib) || {}; }
+function planRange(p){
+  var list=plans(), i=list.indexOf(p), next=list[i+1];
+  var to=null;
+  if(next && planFrom(next)){ var dt=dateObj(planFrom(next)); dt.setDate(dt.getDate()-1); to=ymd(dt); }
+  var sess=trainedSessions().filter(function(s){ return inPlan(p, s.unit); });
+  return { from:planFrom(p), to:to, current:p===curPlan(), count:sess.length,
+    first:sess.length ? sess[0].date : "", last:sess.length ? sess[sess.length-1].date : "" };
+}
+/* Tag passend zum Datum: gehört er nicht zum dort gültigen Plan, gleiche Day-Nummer im richtigen Plan. */
+function unitForDate(unitId, date){
+  var p=planFor(date);
+  if(inPlan(p, unitId) || sessionFor(date, unitId)) return unitId;
+  var logged=p.units.filter(function(u){ return sessionFor(date, u.id); })[0];
+  if(logged) return logged.id;
+  var old=findUnit(unitId), same=old && p.units.filter(function(u){ return u.n===old.n; })[0];
+  return (same || p.units[0]).id;
+}
+function editablePlan(){
+  var st=S.data.plan;
+  if(!st || typeof st!=="object") st=S.data.plan={ lib:{}, updatedAt:0 };
+  if(!st.lib) st.lib={};
+  if(!storedPlans(st)){
+    st.plans=clone(rawPlans());
+    delete st.units;
+  }
+  return st;
+}
+function findUnit(id){
+  var c=ctxPlan().units, i;
+  for(i=0;i<c.length;i++) if(c[i].id===id) return c[i];
+  var all=allUnits();
+  for(i=0;i<all.length;i++) if(all[i].id===id) return all[i];
+  return null;
+}
 function unitById(id){ return findUnit(id) || units()[0]; }
 function findIn(list, id){
   for(var i=0;i<list.length;i++) for(var j=0;j<list[i].ex.length;j++) if(list[i].ex[j].id===id) return list[i].ex[j];
   return null;
 }
 function metaOf(id){
-  var own=(plan().lib||{})[id];
+  var own=planLib()[id];
   return Object.assign({incr:2.5,step:2.5}, LIB[id]||{}, META[id]||{}, own||{});
 }
 function exLabel(id){
   var m=metaOf(id);
   if(m.label) return m.label;
-  var e=findIn(units(), id);
+  var e=findIn(units(), id) || findIn(allUnits(), id);
   return e ? e.name : id;
 }
-/* Definition einer Übung — aus dem Plan, sonst aus dem Standardplan, sonst Bibliothek. */
+/* Definition einer Übung — aus dem Plan, sonst aus den anderen Plänen, sonst Bibliothek. */
 function exDef(id){
-  var e=findIn(units(), id) || findIn(DEFAULT_UNITS, id);
+  var e=findIn(units(), id) || findIn(allUnits(), id) || findIn(DEFAULT_UNITS, id) || findIn(LU_UNITS, id);
   if(e) return clone(e);
   var m=metaOf(id);
   return { id:id, name:m.label||id, sets:m.sets||3,
@@ -840,6 +943,7 @@ function exDef(id){
 function setUnit(ex){ return (ex && ex.repLabel) || metaOf(ex && ex.id).repLabel || "Wdh"; }
 function schemeText(ex){
   var u=setUnit(ex), tail = u==="Wdh" ? "" : " "+u;
+  if(ex.min==null && ex.max==null && u!=="Wdh") return (ex.sets||3)+" × "+u;
   var range = (ex.min==null && ex.max==null) ? "Max"
     : (ex.min==null ? ex.max : ex.max==null || ex.min===ex.max ? ex.min : ex.min+"–"+ex.max);
   return (ex.sets||3)+" × "+range+tail;
@@ -1012,7 +1116,8 @@ var S = {
   calMonth:null,
   collapsed:{},          /* exId -> false = offen; fehlt = eingeklappt */
   sheet:null,
-  planEdit:null
+  planEdit:null,
+  planView:null          /* Plan-ID im Tab Plan; null = aktueller Plan */
 };
 function isExCollapsed(exId){ return S.collapsed[exId]!==false; }
 
@@ -1027,22 +1132,23 @@ function lastSavedSession(){
   return best;
 }
 function rememberUnit(id){
-  if(!id || unitById(id).id!==id) return;
+  if(!id || !inPlan(curPlan(), id)) return;
   try { localStorage.setItem(UNITKEY, id); } catch(e){}
 }
 function suggestedUnit(){
+  var p=curPlan();
   try {
     var v=localStorage.getItem(UNITKEY);
-    if(v && unitById(v).id===v) return v;
+    if(v && inPlan(p, v)) return v;
   } catch(e){}
   var last=lastSavedSession();
-  if(last && last.unit && unitById(last.unit).id===last.unit) return last.unit;
-  return units()[0].id;
+  if(last && last.unit && inPlan(p, last.unit)) return last.unit;
+  return p.units[0].id;
 }
 function openLastUnit(){
   if(S.draft && draftHasValues(S.draft)) return false;
   var last=lastSavedSession();
-  var id=(last && last.unit && unitById(last.unit).id===last.unit) ? last.unit : suggestedUnit();
+  var id=(last && last.unit && inPlan(curPlan(), last.unit)) ? last.unit : suggestedUnit();
   if(!id || (S.draft && S.draft.unitId===id && S.draft.date===today())) return false;
   showUnit(id, S.draft?S.draft.stufe:"A", today());
   rememberUnit(id);
@@ -1104,6 +1210,8 @@ function hydrateEntries(unitId, date, overlay, dr){
   return entries;
 }
 function buildDraft(unitId, stufe, date, parked){
+  unitId=unitForDate(unitId, date);
+  if(parked && parked.unitId!==unitId) parked=S.drafts[draftKey(date, unitId)];
   var dr={ unitId:unitId, stufe:stufe||"A", date:date,
     extra:(parked && parked.extra) ? parked.extra.slice() : [],
     extraCfg:(parked && parked.extraCfg) ? clone(parked.extraCfg) : {} };
@@ -1114,6 +1222,7 @@ function buildDraft(unitId, stufe, date, parked){
 function showUnit(unitId, stufe, date){
   flushDraftFromDom();
   parkDraft();
+  unitId=unitForDate(unitId, date);
   var parked=S.drafts[draftKey(date, unitId)];
   buildDraft(unitId, (parked && parked.stufe) || stufe || "A", date, parked);
 }
@@ -1127,7 +1236,7 @@ function refreshDraft(){
 function ensureTodayDraft(){
   if(!S.draft){ buildDraft(suggestedUnit(),"A",today()); return true; }
   if(S.draft.date===today()) return false;
-  showUnit(S.draft.unitId, S.draft.stufe, today());
+  showUnit(inPlan(curPlan(), S.draft.unitId) ? S.draft.unitId : suggestedUnit(), S.draft.stufe, today());
   return true;
 }
 function adoptDraftStore(raw){
@@ -1187,11 +1296,11 @@ function safeRender(){
   render();
 }
 function headHTML(){
-  var w=weekOf(S.data.startDate, today());
+  var cp=curPlan(), w=weekOf(planFrom(cp), today());
   return "<header class='top'><div class='top-in'>"+
     "<img class='logo' src='/icons/icon-192.png' alt=''>"+
     "<div class='brand'><span class='brand-n'>Trainingslog</span>"+
-    "<span class='brand-s'>Woche "+w+" · "+units().map(function(u){ return esc(u.prio); }).join(" · ")+"</span></div>"+
+    "<span class='brand-s'>Woche "+w+" · "+esc(cp.name||"")+"</span></div>"+
     "<button class='iconbtn' data-open='settings' aria-label='Einstellungen'>"+ICON.sliders+"</button>"+
     "</div></header>";
 }
@@ -1233,7 +1342,7 @@ function trainingHTML(){
   var d=S.draft, u=unitById(d.unitId);
   var exs=dayExercises(d.unitId, d.date, d);
   var best=maxByEx(d.date);
-  var week=weekOf(S.data.startDate, d.date);
+  var week=weekOf(planFrom(ctxPlan()), d.date);
 
   var head="<div class='pagehead'><span class='kicker'>"+esc(longDate(d.date))+" · Woche "+week+"</span>"+
     "<h1 class='h1'>"+esc(u.prio)+"<span class='h1-sub'>Day "+u.n+"</span></h1></div>";
@@ -1241,7 +1350,7 @@ function trainingHTML(){
   var bar="<div class='sessionbar'><label class='datepill'>"+ICON.cal+
     "<input type='date' id='dateInput' value='"+d.date+"'></label>"+
     "<span class='sessionprog' id='sessionprog'>"+sessionProgHTML()+"</span></div>";
-  var note = (!S.data.startDate || week===1)
+  var note = week===1
     ? "<div class='note'><b>Woche 1 – Kalibrierung.</b> Ziel ist, die Arbeitsgewichte zu finden, nicht die Auslastung.</div>" : "";
   var cards=exs.map(function(ex, idx){ return exCardHTML(ex, idx, best); }).join("");
   var end="<div class='endrow'>"+
@@ -1396,7 +1505,7 @@ function trainedSessions(){
 }
 function dataExIds(){
   var seen={}, out=[];
-  units().forEach(function(u){ u.ex.forEach(function(e){ if(!seen[e.id]){ seen[e.id]=1; out.push(e.id); } }); });
+  curPlan().units.concat(allUnits()).forEach(function(u){ u.ex.forEach(function(e){ if(!seen[e.id]){ seen[e.id]=1; out.push(e.id); } }); });
   (S.data.sessions||[]).forEach(function(s){
     Object.keys(s.sets||{}).forEach(function(k){ if(!seen[k] && filledSets(s.sets[k]).length){ seen[k]=1; out.push(k); } });
   });
@@ -1487,13 +1596,21 @@ function chartHTML(series, metric){
   var area=line+" L"+pts[pts.length-1][0].toFixed(1)+" "+(H-pb)+" L"+pts[0][0].toFixed(1)+" "+(H-pb)+" Z";
   var grid=[0,0.5,1].map(function(f){ var y=(pt+f*(H-pt-pb)).toFixed(1);
     return "<line x1='0' y1='"+y+"' x2='"+W+"' y2='"+y+"' stroke='#26262A' stroke-dasharray='2 5'/>"; }).join("");
+  var marks=plans().slice(1).map(function(pl){
+    var f=planFrom(pl), i=0;
+    while(i<series.length && series[i].date<f) i++;
+    if(i===0 || i>=series.length) return "";
+    var x=((pts[i-1][0]+pts[i][0])/2).toFixed(1), right=x>W*0.6;
+    return "<line x1='"+x+"' y1='0' x2='"+x+"' y2='"+(H-pb)+"' stroke='#5A5A62' stroke-width='1' stroke-dasharray='3 4'/>"+
+      "<text x='"+(right?x-4:Number(x)+4)+"' y='9' font-size='8.5' fill='#8A8A92' text-anchor='"+(right?"end":"start")+"'>"+esc(pl.name||"")+"</text>";
+  }).join("");
   var dots=pts.map(function(p,i){
     var lastP=i===pts.length-1;
     return "<circle cx='"+p[0].toFixed(1)+"' cy='"+p[1].toFixed(1)+"' r='"+(lastP?3.6:2.2)+"' fill='"+(lastP?"#C8A16A":"#121214")+"' stroke='#C8A16A' stroke-width='1.4'/>";
   }).join("");
   return "<div class='chart'><svg viewBox='0 0 "+W+" "+H+"' role='img'>"+
     "<defs><linearGradient id='ga' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='#C8A16A' stop-opacity='.22'/><stop offset='1' stop-color='#C8A16A' stop-opacity='0'/></linearGradient></defs>"+
-    grid+"<path d='"+area+"' fill='url(#ga)'/>"+
+    grid+marks+"<path d='"+area+"' fill='url(#ga)'/>"+
     "<path d='"+line+"' fill='none' stroke='#C8A16A' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'/>"+dots+"</svg>"+
     "<div class='chart-x'><span>"+dateShort(series[0].date)+"</span><span>"+dateShort(series[series.length-1].date)+"</span></div></div>";
 }
@@ -1528,9 +1645,14 @@ function verlaufHTML(){
   var metric=S.metric;
   if(!metrics.some(function(m){ return m[0]===metric; })) metric=metrics[0][0];
 
-  var opts=ids.map(function(id){
-    return "<option value='"+id+"'"+(id===exId?" selected":"")+">"+esc(exLabel(id))+"</option>";
-  }).join("");
+  var inCur={};
+  curPlan().units.forEach(function(u){ u.ex.forEach(function(e){ inCur[e.id]=1; }); });
+  function opt(id){ return "<option value='"+id+"'"+(id===exId?" selected":"")+">"+esc(exLabel(id))+"</option>"; }
+  var curOpts=ids.filter(function(id){ return inCur[id]; }).map(opt).join("");
+  var oldOpts=ids.filter(function(id){ return !inCur[id]; }).map(opt).join("");
+  var opts = curOpts && oldOpts
+    ? "<optgroup label='"+esc(curPlan().name||"Aktueller Plan")+"'>"+curOpts+"</optgroup><optgroup label='Frühere Pläne & weitere'>"+oldOpts+"</optgroup>"
+    : curOpts+oldOpts;
   var seg = metrics.length>1 ? "<div class='seg'>"+metrics.map(function(m){
     return "<button class='"+(m[0]===metric?"on":"")+"' data-metric='"+m[0]+"'>"+m[1]+"</button>"; }).join("")+"</div>" : "";
 
@@ -1605,11 +1727,20 @@ function recordRowHTML(id){
 }
 function rekordeHTML(){
   var head="<div class='pagehead'><span class='kicker'>Bestleistungen</span><h1 class='h1'>Rekorde</h1></div>";
-  var seen={}, cards="";
-  units().forEach(function(u){
+  var seen={}, cards="", cp=curPlan();
+  cp.units.forEach(function(u){
     var rows=u.ex.map(function(e){ seen[e.id]=1; return recordRowHTML(e.id); }).join("");
     if(!rows) return;
     cards+="<div class='card'><div class='card-h'><h2 class='h2'><i class='dot "+esc(u.accent||"")+"' style='margin-right:8px'></i>Day "+u.n+" · "+esc(u.prio)+"</h2></div><div class='rows'>"+rows+"</div></div>";
+  });
+  plans().reverse().forEach(function(p){
+    if(p===cp) return;
+    var rows="";
+    p.units.forEach(function(u){ u.ex.forEach(function(e){ if(seen[e.id]) return; seen[e.id]=1; rows+=recordRowHTML(e.id); }); });
+    if(!rows) return;
+    var r=planRange(p);
+    cards+="<div class='card'><div class='card-h'><h2 class='h2'>"+esc(p.name||"Früherer Plan")+
+      " <span style='letter-spacing:.06em;text-transform:none;font-weight:500'>· "+esc(rangeText(r))+"</span></h2></div><div class='rows'>"+rows+"</div></div>";
   });
   var other=dataExIds().filter(function(id){ return !seen[id]; }).map(recordRowHTML).join("");
   if(other) cards+="<div class='card'><div class='card-h'><h2 class='h2'>Weitere Übungen</h2></div><div class='rows'>"+other+"</div></div>";
@@ -1618,9 +1749,18 @@ function rekordeHTML(){
 }
 
 /* ---------- Plan ---------- */
+function rangeText(r){
+  if(!r.from) return r.to ? "bis "+dateFull(r.to) : "";
+  return r.to ? dateFull(r.from)+" – "+dateFull(r.to) : "seit "+dateFull(r.from);
+}
 function planHTML(){
-  var head="<div class='pagehead'><span class='kicker'>Trainingsplan</span><h1 class='h1'>Plan</h1></div>";
-  var cards=units().map(function(u){
+  var vp=viewPlan(), list=plans(), r=planRange(vp);
+  var head="<div class='pagehead'><span class='kicker'>Trainingsplan"+(rangeText(r)?" · "+esc(rangeText(r)):"")+
+    (r.current?" · aktuell":"")+"</span><h1 class='h1'>"+esc(vp.name||"Plan")+"</h1></div>";
+  var pick = list.length>1 ? "<div class='seg plansel'>"+list.slice().reverse().map(function(p){
+    return "<button class='"+(p===vp?"on":"")+"' data-pview='"+esc(p.id)+"'>"+esc(p.name||p.id)+"</button>";
+  }).join("")+"</div>" : "";
+  var cards=vp.units.map(function(u){
     var rows=u.ex.map(function(ex, i){
       var key=u.id+"|"+ex.id, editing=S.planEdit===key;
       var row="<div class='pl-row'>"+
@@ -1649,9 +1789,10 @@ function planHTML(){
       "<button class='btn sm' data-padd='"+u.id+"'>"+ICON.plus+"Übung</button></div>"+
       "<div class='pl-list'>"+(rows||"<p class='p mut'>Noch keine Übungen.</p>")+"</div></div>";
   }).join("");
-  return head+cards+
-    "<p class='p mut' style='font-size:12.5px;padding:0 2px'>Änderungen gelten ab sofort für alle Geräte. Bisherige Einträge bleiben im Verlauf.</p>"+
-    "<button class='btn danger' id='planReset'>Standardplan wiederherstellen</button>";
+  var hasDefault=DEFAULT_PLANS.some(function(p){ return p.id===vp.id; });
+  return head+pick+cards+
+    "<p class='p mut' style='font-size:12.5px;padding:0 2px'>Änderungen gelten ab sofort für alle Geräte. Bisherige Einträge bleiben im Verlauf. Zeiträume der Pläne stellst du in den Einstellungen ein.</p>"+
+    (hasDefault?"<button class='btn danger' id='planReset'>Standardplan wiederherstellen</button>":"");
 }
 
 /* ---------- Sheets ---------- */
@@ -1675,7 +1816,7 @@ function sheetHead(kicker, title){
 
 function allLibIds(){
   var ids={}, out=[];
-  Object.keys(META).concat(Object.keys(LIB), Object.keys(plan().lib||{})).forEach(function(id){
+  Object.keys(META).concat(Object.keys(LIB), Object.keys(planLib())).forEach(function(id){
     if(!ids[id]){ ids[id]=1; out.push(id); }
   });
   return out;
@@ -1684,7 +1825,7 @@ function addListHTML(){
   var sh=S.sheet, q=norm(sh.q||""), u=unitById(sh.unitId), inDay={};
   var list = sh.mode==="training" ? dayExercises(u.id, S.draft.date, S.draft) : u.ex;
   list.forEach(function(e){ inDay[e.id]=1; });
-  var own=plan().lib||{};
+  var own=planLib();
   function item(id){
     var lbl=exLabel(id);
     if(q && norm(lbl).indexOf(q)<0) return "";
@@ -1711,7 +1852,7 @@ function addListHTML(){
   return html;
 }
 function addCatsHTML(){
-  var cur=S.sheet.cat||"", own=Object.keys(plan().lib||{}).length;
+  var cur=S.sheet.cat||"", own=Object.keys(planLib()).length;
   var list=[""].concat(own?["Eigene"]:[], CATS);
   return list.map(function(c){
     return "<button class='"+(c===cur?"on":"")+"' data-cat='"+esc(c)+"'>"+(c||"Alle")+"</button>";
@@ -1792,6 +1933,18 @@ function summaryHTML(){
 }
 function settingsHTML(){
   var html=sheetHead("Trainingslog", "Einstellungen");
+  html+="<div class='sec'><h3 class='h2'>Trainingspläne</h3>"+plans().reverse().map(function(p){
+    var r=planRange(p), days=p.units.map(function(u){ return esc(u.prio); }).join(" · ");
+    var done=r.count ? r.count+(r.count===1?" Einheit":" Einheiten")+" · erste "+dateShort(r.first)+", letzte "+dateShort(r.last)
+      : "Noch keine Einheit";
+    return "<div class='pcard"+(r.current?" on":"")+"'>"+
+      "<div class='pc-h'>"+esc(p.name||p.id)+(r.current?" <span class='pr'>AKTUELL</span>":"")+"</div>"+
+      "<div class='rowi-s'>"+esc(rangeText(r)||"ab dem ersten Training")+" · "+days+"</div>"+
+      "<div class='rowi-s'>"+done+"</div>"+
+      "<div class='pc-f'><label class='fld'><span>Gilt ab</span><input type='date' data-pfrom='"+esc(p.id)+"' value='"+esc(planFrom(p))+"'></label>"+
+      "<button class='btn sm' data-pview='"+esc(p.id)+"'>Ansehen</button></div></div>";
+  }).join("")+
+    "<p class='p mut'>Ein Plan gilt bis zum Tag vor dem Start des nächsten. Verlauf und Rekorde zählen über alle Pläne.</p></div>";
   html+="<div class='sec'><h3 class='h2'>Abgleich</h3>"+
     "<p class='p mut'>Gespeicherte Sätze gehen automatisch auf den Server – für alle Geräte mit diesem Login.</p>"+
     "<p class='p mut' id='ghStatus'>"+(GH.lastSync?"Zuletzt abgeglichen "+fmtSync(GH.lastSync):"Noch kein Abgleich")+"</p>"+
@@ -1869,7 +2022,7 @@ function flushDraftFromDom(){
 }
 function writeSetIntoSession(date, unitId, stufe, exId, index, written){
   if(!S.data.sessions) S.data.sessions=[];
-  var week=weekOf(S.data.startDate, date);
+  var week=weekOf(planFrom(planOfUnit(unitId) || planFor(date)), date);
   var existing=sessionFor(date, unitId);
   var sets=cloneSetsMap(existing && existing.sets);
   if(!sets[exId]) sets[exId]=[];
@@ -2212,7 +2365,11 @@ function touchPlan(){
   refreshDraft();
   syncSoon();
 }
-function planUnit(p, unitId){ for(var i=0;i<p.units.length;i++) if(p.units[i].id===unitId) return p.units[i]; return null; }
+function planUnit(st, unitId){
+  for(var i=0;i<st.plans.length;i++) for(var j=0;j<st.plans[i].units.length;j++)
+    if(st.plans[i].units[j].id===unitId) return st.plans[i].units[j];
+  return null;
+}
 function planMove(unitId, exId, dir){
   var u=planUnit(editablePlan(), unitId); if(!u) return;
   var i=u.ex.findIndex(function(e){ return e.id===exId; }), j=i+dir;
@@ -2256,11 +2413,25 @@ function planSave(unitId, exId){
   touchPlan(); render(); toast("Plan gespeichert");
 }
 function planReset(){
-  if(!confirm("Standardplan wiederherstellen? Eigene Änderungen am Plan gehen verloren, der Verlauf bleibt.")) return;
-  var lib=(S.data.plan && S.data.plan.lib) || {};
-  S.data.plan={ units:clone(DEFAULT_UNITS), lib:lib, updatedAt:Date.now() };
+  var id=viewPlan().id, def=DEFAULT_PLANS.filter(function(p){ return p.id===id; })[0];
+  if(!def) return;
+  if(!confirm("„"+def.name+"“ auf den Standard zurücksetzen? Eigene Änderungen an diesem Plan gehen verloren, der Verlauf bleibt.")) return;
+  var st=editablePlan();
+  st.plans.forEach(function(p){ if(p.id===id) p.units=clone(def.units); });
   S.planEdit=null;
   touchPlan(); render(); toast("Standardplan wiederhergestellt");
+}
+function setPlanFrom(id, value){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(value||"")) return false;
+  var clash=plans().some(function(p){ return p.id!==id && planFrom(p)===value; });
+  if(clash){ toast("An diesem Tag beginnt schon ein anderer Plan"); return false; }
+  var st=editablePlan(), p=st.plans.filter(function(x){ return x.id===id; })[0];
+  if(!p) return false;
+  p.from=value;
+  touchPlan();
+  if(S.draft) showUnit(S.draft.unitId, S.draft.stufe, S.draft.date);
+  toast("„"+p.name+"“ gilt ab "+dateFull(value));
+  return true;
 }
 function confirmAdd(){
   var sh=S.sheet, u=unitById(sh.unitId), id=sh.pick;
@@ -2377,7 +2548,7 @@ document.addEventListener("pointerdown", function(ev){
 
 var CLICK_SEL="[data-tab],[data-unit],[data-saveset],[data-addset],[data-rmset],[data-rmextra],[data-collapse],[data-bump],[data-sug],"+
   "[data-open],[data-close],[data-cal],[data-metric],[data-openday],[data-hist],[data-pmove],[data-pdel],[data-pedit],[data-psave],"+
-  "[data-pcancel],[data-padd],[data-pick],[data-cat],[data-addback],[data-addok],[data-saveall],[data-finish],"+
+  "[data-pcancel],[data-padd],[data-pick],[data-cat],[data-addback],[data-addok],[data-saveall],[data-finish],[data-pview],"+
   "#planReset,#ghUp,#ghForce,#backupBtn,#exportBtn,#animTest";
 
 document.addEventListener("click", function(ev){
@@ -2391,6 +2562,7 @@ document.addEventListener("click", function(ev){
   }
   if((v=el.getAttribute("data-tab"))){
     flushDraftFromDom(); parkDraft(); saveDraftSoon();
+    if(v==="plan" && S.tab!=="plan") S.planView=null;
     S.tab=v; S.planEdit=null; render(); window.scrollTo(0,0); return;
   }
   if((v=el.getAttribute("data-unit"))){
@@ -2477,6 +2649,12 @@ document.addEventListener("click", function(ev){
   if((v=el.getAttribute("data-pedit"))){ S.planEdit = S.planEdit===v ? null : v; render(); return; }
   if((v=el.getAttribute("data-psave"))){ var ps=v.split("|"); planSave(ps[0], ps[1]); return; }
   if(el.hasAttribute("data-pcancel")){ S.planEdit=null; render(); return; }
+  if((v=el.getAttribute("data-pview"))){
+    flushDraftFromDom(); parkDraft(); saveDraftSoon();
+    S.planView=v; S.planEdit=null; S.tab="plan";
+    if(S.sheet) closeSheet();
+    render(); window.scrollTo(0,0); return;
+  }
   if(el.id==="planReset"){ planReset(); return; }
   if(el.id==="ghUp"){ syncUp(false).catch(function(){}); return; }
   if(el.id==="ghForce"){ forceServer(); return; }
@@ -2514,6 +2692,10 @@ document.addEventListener("change", function(ev){
     showUnit(S.draft.unitId, S.draft.stufe, t.value); saveDraftSoon(); render(); return;
   }
   if(t.id==="exSelect"){ S.verlaufEx=t.value; render(); return; }
+  if(t.getAttribute && t.getAttribute("data-pfrom")){
+    setPlanFrom(t.getAttribute("data-pfrom"), t.value);
+    renderSheet(); render(); return;
+  }
   if(t.id==="hsToggle"){
     try { localStorage.setItem(HSKEY, t.checked ? "on" : "off"); } catch(e){}
     toast(t.checked ? "Handschlag-Animation an" : "Handschlag-Animation aus");
@@ -2534,7 +2716,7 @@ document.addEventListener("change", function(ev){
         var starts=[cur.startDate, obj.startDate].filter(Boolean).sort();
         S.data={ startDate:starts[0]||null, sessions:mergeSessions(cur.sessions||[], obj.sessions),
           updatedAt:now, wipedAt:Number(cur.wipedAt)||0, plan:cur.plan };
-        if(!S.data.plan && planValid(obj.plan)) S.data.plan=Object.assign(clone(obj.plan), { updatedAt:now });
+        if(!S.data.plan && planStoreValid(obj.plan)) S.data.plan=Object.assign(clone(obj.plan), { updatedAt:now });
         if(!S.data.plan) delete S.data.plan;
         persist().then(function(){ refreshDraft(); closeSheet(); render(); toast("Sicherung geladen"); syncSoon(); });
       }catch(e){ toast("Datei nicht lesbar"); }

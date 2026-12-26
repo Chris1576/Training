@@ -1,6 +1,6 @@
 # Trainingslog
 
-Persönlicher Trainingslog für einen Pull / Push / Leg-Plan. Läuft als Web-App auf Railway
+Persönlicher Trainingslog, aktuell für den Plan Lower / Upper / Oly (davor Pull / Push / Leg). Läuft als Web-App auf Railway
 (`https://trainingslog-production.up.railway.app`) und gleicht alle Geräte über den Server ab.
 
 ## Funktionen
@@ -9,6 +9,8 @@ Persönlicher Trainingslog für einen Pull / Push / Leg-Plan. Läuft als Web-App
 - Übungen hinzufügen – aus der Bibliothek (u. a. CrossFit, Olympisch, Kettlebell, Turnen, Cardio) oder selbst
   angelegt, „nur heute“ oder dauerhaft im Plan
 - Plan bearbeiten: sortieren, Sätze / Zielbereich / Pause / Aufwärmen ändern, entfernen, Standardplan wiederherstellen
+- Mehrere Trainingspläne mit Zeitraum (Einstellungen → Trainingspläne, „Gilt ab“): ein Plan gilt bis zum Vortag
+  des nächsten. Verlauf und Rekorde laufen je Übung über alle Pläne weiter, das Diagramm markiert den Planwechsel.
 - Gewichtsvorschlag nach doppelter Progression, Werte vom letzten Mal als Platzhalter
 - Abschluss-Übersicht: Sätze, Volumen, Dauer, neue Bestwerte, Vergleich zur letzten Einheit
 - Verlauf: Kalender, Wochenziel, Serie, Diagramm (Gewicht / 1RM / Volumen)
